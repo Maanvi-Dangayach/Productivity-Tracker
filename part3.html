@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Work IQ — AI Productivity & Cognitive Work Tracker</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#090d16] dark:text-slate-100 transition-colors duration-200 min-h-screen">
+
+  <!-- ==================== AUTH SCREEN ==================== -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-xl">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-lg">P</div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight">Work IQ</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Minimalist Work & Cognitive OS</p>
+        </div>
+      </div>
+
+      <!-- Auth Tabs -->
+      <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-800/70 rounded-lg mb-6 text-xs font-medium">
+        <button id="tab-login" onclick="switchAuthTab('login')" class="py-2 rounded-md bg-white dark:bg-slate-900 shadow-sm text-indigo-600 dark:text-indigo-400">Sign In</button>
+        <button id="tab-register" onclick="switchAuthTab('register')" class="py-2 rounded-md text-slate-600 dark:text-slate-400">Create Account</button>
+      </div>
+
+      <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+        <div id="name-field-group" class="hidden">
+          <label class="block text-xs font-medium mb-1 text-slate-600 dark:text-slate-300">Full Name</label>
+          <input type="text" id="auth-name" placeholder="Alex Rivera" class="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium mb-1 text-slate-600 dark:text-slate-300">Email Address</label>
+          <input type="email" id="auth-email" required placeholder="alex@workspace.io" class="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium mb-1 text-slate-600 dark:text-slate-300">Password</label>
+          <input type="password" id="auth-password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:border-indigo-500" />
+        </div>
+        <button type="submit" id="auth-submit-btn" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm rounded-lg transition shadow-sm">
+          Sign In
+        </button>
+      </form>
+
+      <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+        <span>Secure server session</span>
+        <button type="button" onclick="switchAuthTab('register')" class="text-indigo-600 dark:text-indigo-400 font-medium hover:underline">Create an account to save data &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col md:flex-row">
+    
+    <!-- Sidebar -->
+    <aside class="w-full md:w-64 bg-white dark:bg-[#0d1320] border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between p-4">
+      <div>
+        <div class="flex items-center justify-between md:justify-start gap-3 px-2 py-2 mb-6">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold text-sm">W</div>
+            <span class="font-bold text-base tracking-tight">Work IQ </span>
+          </div>
+          <!-- Mobile Theme Toggle -->
+          <button onclick="toggleTheme()" class="md:hidden p-2 rounded-lg border border-slate-200 dark:border-slate-800">
+            <i data-lucide="sun-moon" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <nav class="flex md:flex-col gap-1 overflow-x-auto pb-2 md:pb-0">
+          <button onclick="navigate('dashboard')" id="nav-dashboard" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 whitespace-nowrap">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+          </button>
+          <button onclick="navigate('tasks')" id="nav-tasks" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 whitespace-nowrap">
+            <i data-lucide="check-square" class="w-4 h-4"></i> Tasks & Board
+          </button>
+          <button onclick="navigate('timer')" id="nav-timer" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 whitespace-nowrap">
+            <i data-lucide="timer" class="w-4 h-4"></i> Focus Session
+          </button>
+          <button onclick="navigate('ai')" id="nav-ai" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 whitespace-nowrap">
+            <i data-lucide="sparkles" class="w-4 h-4"></i> AI Copilot
+          </button>
+        </nav>
+      </div>
+
+      <!-- User Profile & Controls -->
+      <div class="hidden md:block pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+        <div class="flex items-center justify-between px-2">
+          <span class="text-xs text-slate-500">Appearance</span>
+          <button onclick="toggleTheme()" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+            <i data-lucide="sun" class="w-3.5 h-3.5 hidden dark:inline text-amber-400"></i>
+            <i data-lucide="moon" class="w-3.5 h-3.5 inline dark:hidden text-indigo-600"></i>
+            <span id="theme-label">Dark</span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center gap-2.5 overflow-hidden">
+            <div id="user-avatar" class="w-8 h-8 rounded-full bg-indigo-600/20 text-indigo-600 dark:text-indigo-400 font-semibold text-xs flex items-center justify-center shrink-0">AR</div>
+            <div class="truncate">
+              <p id="user-display-name" class="text-xs font-semibold truncate">Alex Rivera</p>
+              <p id="user-display-email" class="text-[10px] text-slate-500 truncate">alex@workspace.io</p>
+            </div>
+          </div>
+          <button onclick="logout()" title="Logout" class="p-1.5 text-slate-400 hover:text-rose-500 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 p-4 md:p-8 max-w-6xl mx-auto w-full">
+
+      <!-- TOP INNOVATION BAR: Burnout Guard + Ambient Audio + Smart Task Time Estimator -->
+      <div class="p-4 mb-6 rounded-xl border border-indigo-500/30 bg-indigo-50/60 dark:bg-[#111827] flex flex-wrap items-center justify-between gap-4">
+        <!-- 1. Burnout Guard -->
+        <div class="flex items-center gap-3">
+          <div id="burnout-indicator" class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></div>
+          <div>
+            <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Cognitive Burnout Guard</p>
+            <p id="burnout-status-text" class="text-xs font-medium text-slate-800 dark:text-slate-200">Optimal Focus — Ready for Deep Work</p>
+          </div>
+        </div>
+
+        <!-- 2. Built-in Ambient Focus Audio -->
+        <button onclick="toggleFocusAudio()" id="audio-toggle-btn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 transition flex items-center gap-2">
+          <span>🎧</span>
+          <span id="audio-btn-label">Play Focus Rain</span>
+        </button>
+
+        <!-- 3. Smart Task Time-Estimator (Press Enter to Add directly!) -->
+        <form onsubmit="addSmartTaskFromBar(event)" class="flex items-center gap-2 w-full lg:w-auto">
+          <input type="text" id="smart-task-input" oninput="estimateTaskTime(this.value)" placeholder="Quick task (e.g., Fix API bug) + Enter..." class="px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 w-full lg:w-64 focus:outline-none focus:border-indigo-500" />
+          <span id="estimated-badge" class="px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-indigo-600 text-white whitespace-nowrap">Est: 25m</span>
+        </form>
+      </div>
+
+      <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+      <section id="view-dashboard" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold tracking-tight">Workspace Overview</h2>
+            <p id="quote-banner" class="text-xs text-slate-500 dark:text-slate-400 mt-1 italic">"Focus on being productive instead of busy."</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="refreshQuote()" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition">New Quote</button>
+            <button onclick="navigate('timer')" class="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition flex items-center gap-1.5">
+              <i data-lucide="play" class="w-3.5 h-3.5"></i> Start Work Session
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="p-5 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800">
+            <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Tasks Completed</p>
+            <div class="flex items-baseline justify-between mt-2">
+              <h3 id="stat-tasks-completed" class="text-2xl font-bold tabular-nums">0 / 0</h3>
+              <span id="stat-completion-rate" class="text-xs font-medium text-emerald-500">0%</span>
+            </div>
+          </div>
+
+          <div class="p-5 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800">
+            <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Working Hours Today</p>
+            <div class="flex items-baseline justify-between mt-2">
+              <h3 id="stat-work-hours" class="text-2xl font-bold tabular-nums">0.0 hrs</h3>
+              <span id="stat-goal-label" class="text-xs text-slate-400">Goal: 6h</span>
+            </div>
+          </div>
+
+          <div class="p-5 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800">
+            <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Break Time Logged</p>
+            <div class="flex items-baseline justify-between mt-2">
+              <h3 id="stat-break-mins" class="text-2xl font-bold tabular-nums">0 min</h3>
+              <span class="text-xs text-amber-500">Recovery</span>
+            </div>
+          </div>
+
+          <div class="p-5 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800">
+            <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">AI Productivity Score</p>
+            <div class="flex items-baseline justify-between mt-2">
+              <h3 id="stat-productivity-score" class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">78</h3>
+              <span class="text-xs text-indigo-500">/ 100</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts & AI Next Action -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 p-5 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-semibold">Weekly Focus Trends (Hours)</h3>
+              <span class="text-xs text-slate-400">Last 7 Days</span>
+            </div>
+            <div class="h-60">
+              <canvas id="weeklyChart"></canvas>
+            </div>
+          </div>
+
+          <div class="p-5 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 mb-3">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <h3 class="text-sm font-semibold">AI Smart Recommendation</h3>
+              </div>
+              <div id="ai-recommendation-box" class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                Analyzing your task queue...
+              </div>
+            </div>
+
+            <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
+              <button onclick="generateDailySummary()" class="w-full py-2 px-3 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white transition">
+                Generate AI Summary of My Day
+              </button>
+              <div class="flex items-center justify-between text-xs pt-2">
+                <span class="text-slate-500">Daily Target (Hours):</span>
+                <input type="number" id="daily-goal-input" min="1" max="16" value="6" onchange="updateDailyGoal(this.value)" class="w-16 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-transparent text-right font-mono" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: TASK MANAGEMENT ==================== -->
+      <section id="view-tasks" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold tracking-tight">Task Management</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Create, edit, prioritize, and track task completion</p>
+          </div>
+          <button onclick="openTaskModal()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium flex items-center gap-2 w-fit">
+            <i data-lucide="plus" class="w-4 h-4"></i> New Task
+          </button>
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="flex gap-2 text-xs">
+          <button onclick="filterTasks('all')" id="filter-all" class="filter-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-medium">All</button>
+          <button onclick="filterTasks('Todo')" id="filter-Todo" class="filter-btn px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">To Do</button>
+          <button onclick="filterTasks('In Progress')" id="filter-In Progress" class="filter-btn px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">In Progress</button>
+          <button onclick="filterTasks('Completed')" id="filter-Completed" class="filter-btn px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">Completed</button>
+        </div>
+
+        <!-- Task List Container -->
+        <div id="task-list-container" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ==================== VIEW 3: WORK & POMODORO TIMER ==================== -->
+      <section id="view-timer" class="hidden space-y-6">
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight">Work & Productivity Tracker</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Track active work sessions, Pomodoro sprints, and recovery breaks</p>
+        </div>
+
+        <div class="max-w-xl mx-auto p-8 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 text-center space-y-6">
+          <!-- Mode Switch -->
+          <div class="inline-flex p-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium">
+            <button onclick="setTimerMode('stopwatch')" id="mode-stopwatch" class="px-4 py-1.5 rounded-md bg-white dark:bg-slate-900 shadow-sm text-indigo-600 dark:text-indigo-400">Open Work Session</button>
+            <button onclick="setTimerMode('pomodoro')" id="mode-pomodoro" class="px-4 py-1.5 rounded-md text-slate-600 dark:text-slate-400">Pomodoro (25m)</button>
+          </div>
+
+          <div>
+            <span id="session-status-badge" class="px-3 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Ready</span>
+            <div id="timer-display" class="text-6xl font-bold font-mono tracking-tight my-6 tabular-nums">00:00:00</div>
+          </div>
+
+          <!-- Active Task Selector -->
+          <div class="max-w-xs mx-auto">
+            <label class="block text-[11px] text-slate-500 mb-1">Active Task Focus</label>
+            <select id="timer-task-select" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
+              <option value="">General Deep Work</option>
+            </select>
+          </div>
+
+          <!-- Controls -->
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button onclick="startWorkSession()" id="btn-start-work" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-2">
+              <i data-lucide="play" class="w-4 h-4"></i> Start Work
+            </button>
+            <button onclick="toggleBreakSession()" id="btn-break-work" class="px-5 py-2.5 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 hover:bg-amber-500/20 text-xs font-semibold flex items-center gap-2">
+              <i data-lucide="coffee" class="w-4 h-4"></i> Take Break
+            </button>
+            <button onclick="stopWorkSession()" id="btn-stop-work" class="px-5 py-2.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/20 text-xs font-semibold flex items-center gap-2">
+              <i data-lucide="square" class="w-4 h-4"></i> Stop & Log Session
+            </button>
+          </div>
+        </div>
+
+        <!-- Recent Session Logs -->
+        <div class="max-w-xl mx-auto">
+          <h3 class="text-sm font-semibold mb-3">Today's Logged Sessions</h3>
+          <div id="session-logs-list" class="space-y-2 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: AI COPILOT ==================== -->
+      <section id="view-ai" class="hidden space-y-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-2xl font-bold tracking-tight">AI Productivity Copilot</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Ask for productivity advice, daily summaries, or next-task recommendations</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Chat Window -->
+          <div class="lg:col-span-2 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 flex flex-col h-[460px]">
+            <div id="ai-chat-messages" class="flex-1 p-4 overflow-y-auto space-y-3 text-xs">
+              <div class="p-3 rounded-lg bg-indigo-50 dark:bg-indigo-500/10 text-slate-800 dark:text-slate-200 max-w-[85%]">
+                👋 Hi! I'm your Work IQ Coach. Ask me what to work on next, request a summary of your day, or ask for deep-work strategies.
+              </div>
+            </div>
+
+            <form onsubmit="handleAiChat(event)" class="p-3 border-t border-slate-200 dark:border-slate-800 flex gap-2">
+              <input type="text" id="ai-chat-input" placeholder="Ask about productivity, focus tips, or your tasks..." class="flex-1 px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:border-indigo-500" />
+              <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium">Send</button>
+            </form>
+          </div>
+
+          <!-- Quick Prompts & Weekly Report -->
+          <div class="space-y-4">
+            <div class="p-4 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 space-y-2">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Quick AI Actions</h3>
+              <button onclick="triggerQuickPrompt('What should I work on next?')" class="w-full text-left p-2.5 rounded-lg text-xs bg-slate-50 dark:bg-slate-900 hover:border-indigo-500 border border-transparent transition">🎯 Recommend what to work on next</button>
+              <button onclick="triggerQuickPrompt('Give me a summary of my day')" class="w-full text-left p-2.5 rounded-lg text-xs bg-slate-50 dark:bg-slate-900 hover:border-indigo-500 border border-transparent transition">📊 AI Summary of my day</button>
+              <button onclick="triggerQuickPrompt('How can I avoid afternoon burnout?')" class="w-full text-left p-2.5 rounded-lg text-xs bg-slate-50 dark:bg-slate-900 hover:border-indigo-500 border border-transparent transition">⚡ Suggest focus improvements</button>
+            </div>
+
+            <div class="p-4 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 space-y-3">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Weekly AI Email Report</h3>
+              <p class="text-xs text-slate-500">Send a formatted weekly productivity breakdown to your inbox.</p>
+              <button onclick="sendWeeklyEmailReport()" class="w-full py-2 px-3 rounded-lg bg-slate-900 dark:bg-slate-800 hover:bg-indigo-600 text-white text-xs font-medium transition">
+                📧 Dispatch Weekly Report
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== CREATE / EDIT TASK MODAL ==================== -->
+  <div id="task-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="text-base font-bold">Create Task</h3>
+        <button onclick="closeTaskModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form onsubmit="saveTaskForm(event)" class="space-y-4 text-xs">
+        <input type="hidden" id="edit-task-id" />
+        <div>
+          <label class="block font-medium mb-1">Task Title</label>
+          <input type="text" id="task-title-input" required placeholder="e.g., Complete frontend API integration" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium mb-1">Priority</label>
+            <select id="task-priority-input" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
+              <option value="Urgent">Urgent</option>
+              <option value="High">High</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium mb-1">Status</label>
+            <select id="task-status-input" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
+              <option value="Todo">Todo</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-medium mb-1">Estimated Duration (Minutes)</label>
+          <input type="number" id="task-est-input" value="30" min="5" max="480" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeTaskModal()" class="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white font-medium">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 px-4 py-3 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-xs font-medium shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50"></div>
+
+  <script>
+    // ==================== STATE & STORAGE ====================
+    let authMode = 'login';
+    let currentUser = null;
+    let tasks = [
+      { id: '1', title: 'Set up secure accounts and server sessions', priority: 'Urgent', status: 'Completed', est: 45 },
+      { id: '2', title: 'Design responsive productivity dashboard', priority: 'High', status: 'In Progress', est: 60 },
+      { id: '3', title: 'Review weekly sprint analytics', priority: 'Medium', status: 'Todo', est: 30 }
+    ];
+    let workSecondsToday = 5400;
+    let breakSecondsToday = 900;
+    let dailyGoalHours = 6;
+    let sessionLogs = [
+      { task: 'Deep Work Sprint', duration: '45 mins', time: '09:30 AM' }
+    ];
+    let stateSaveTimeout = null;
+    let stateSaveQueue = Promise.resolve();
+    let currentFilter = 'all';
+    let weeklyChartInstance = null;
+
+    // Timer State
+    let timerInterval = null;
+    let timerRunning = false;
+    let isOnBreak = false;
+    let timerMode = 'stopwatch'; // 'stopwatch' | 'pomodoro'
+    let currentSessionSeconds = 0;
+    let pomodoroRemaining = 25 * 60;
+    let continuousWorkSeconds = 0;
+
+    const quotes = [
+      '"Focus on being productive instead of busy." — Tim Ferriss',
+      '"Amateurs sit and wait for inspiration, the rest of us just get up and go to work." — Stephen King',
+      '"Your mind is for having ideas, not holding them." — David Allen',
+      '"Small daily improvements over time lead to stunning results." — Robin Sharma'
+    ];
+
+    // ==================== INITIALIZATION ====================
+    document.addEventListener('DOMContentLoaded', async () => {
+      lucide.createIcons();
+      initTheme();
+      try {
+        const result = await apiRequest('/auth/me');
+        currentUser = result.user;
+        await loadAppState();
+        checkAuthState();
+      } catch (error) {
+        currentUser = null;
+        if (error.status !== 401) showToast(error.message);
+        checkAuthState();
+      }
+    });
+
+    async function apiRequest(path, options = {}) {
+      const response = await fetch(`/api${path}`, {
+        ...options,
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          ...options.headers
+        }
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        const error = new Error(result.error || `Request failed (${response.status})`);
+        error.status = response.status;
+        throw error;
+      }
+      return response.status === 204 ? null : response.json();
+    }
+
+    async function loadAppState() {
+      const { state } = await apiRequest('/state');
+      tasks = state.tasks;
+      workSecondsToday = state.workSecondsToday;
+      breakSecondsToday = state.breakSecondsToday;
+      dailyGoalHours = state.dailyGoalHours;
+      sessionLogs = state.sessionLogs;
+    }
+
+    function scheduleStateSave(delay = 500) {
+      if (!currentUser) return;
+      clearTimeout(stateSaveTimeout);
+      stateSaveTimeout = setTimeout(() => {
+        saveAppState().catch(error => showToast(`Could not save your data: ${error.message}`));
+      }, delay);
+    }
+
+    function saveAppState() {
+      if (!currentUser) return Promise.resolve();
+      clearTimeout(stateSaveTimeout);
+      const state = { tasks, workSecondsToday, breakSecondsToday, dailyGoalHours, sessionLogs };
+      stateSaveQueue = stateSaveQueue.catch(() => {}).then(() => apiRequest('/state', {
+        method: 'PUT',
+        body: JSON.stringify({ state })
+      }));
+      return stateSaveQueue;
+    }
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[char]);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.innerText = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3000);
+    }
+
+    // ==================== SERVER AUTHENTICATION ====================
+    function switchAuthTab(mode) {
+      authMode = mode;
+      const nameGroup = document.getElementById('name-field-group');
+      const passwordInput = document.getElementById('auth-password');
+      const submitBtn = document.getElementById('auth-submit-btn');
+      const tabLogin = document.getElementById('tab-login');
+      const tabReg = document.getElementById('tab-register');
+
+      if (mode === 'register') {
+        nameGroup.classList.remove('hidden');
+        passwordInput.minLength = 8;
+        submitBtn.innerText = 'Create Account';
+        tabReg.className = 'py-2 rounded-md bg-white dark:bg-slate-900 shadow-sm text-indigo-600 dark:text-indigo-400';
+        tabLogin.className = 'py-2 rounded-md text-slate-600 dark:text-slate-400';
+      } else {
+        nameGroup.classList.add('hidden');
+        passwordInput.removeAttribute('minlength');
+        submitBtn.innerText = 'Sign In';
+        tabLogin.className = 'py-2 rounded-md bg-white dark:bg-slate-900 shadow-sm text-indigo-600 dark:text-indigo-400';
+        tabReg.className = 'py-2 rounded-md text-slate-600 dark:text-slate-400';
+      }
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim().toLowerCase();
+      const password = document.getElementById('auth-password').value;
+      const name = document.getElementById('auth-name').value.trim() || email.split('@')[0];
+      const submitButton = document.getElementById('auth-submit-btn');
+      submitButton.disabled = true;
+      try {
+        const result = await apiRequest(`/auth/${authMode}`, {
+          method: 'POST',
+          body: JSON.stringify({ name, email, password })
+        });
+        currentUser = result.user;
+        await loadAppState();
+        checkAuthState();
+        showToast(authMode === 'register' ? 'Account created and signed in!' : `Welcome back, ${currentUser.name}!`);
+      } catch (error) {
+        currentUser = null;
+        showToast(error.message);
+      } finally {
+        submitButton.disabled = false;
+      }
+    }
+
+    async function logout() {
+      stopWorkSession();
+      try {
+        await saveAppState();
+        await apiRequest('/auth/logout', { method: 'POST' });
+        currentUser = null;
+      } catch (error) {
+        showToast(`Could not sign out: ${error.message}`);
+        return;
+      }
+      checkAuthState();
+    }
+
+    function checkAuthState() {
+      const authScreen = document.getElementById('auth-screen');
+      const appShell = document.getElementById('app-shell');
+
+      if (currentUser) {
+        authScreen.classList.add('hidden');
+        appShell.classList.remove('hidden');
+        document.getElementById('user-display-name').innerText = currentUser.name;
+        document.getElementById('user-display-email').innerText = currentUser.email;
+        document.getElementById('user-avatar').innerText = currentUser.name.slice(0, 2).toUpperCase();
+        document.getElementById('daily-goal-input').value = dailyGoalHours;
+        refreshAllUI();
+      } else {
+        authScreen.classList.remove('hidden');
+        appShell.classList.add('hidden');
+      }
+    }
+
+    // ==================== THEME SWITCHER ====================
+    function initTheme() {
+      const saved = localStorage.getItem('pf_theme') || 'dark';
+      document.documentElement.classList.toggle('dark', saved === 'dark');
+      document.getElementById('theme-label').innerText = saved === 'dark' ? 'Dark' : 'Light';
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('pf_theme', isDark ? 'dark' : 'light');
+      document.getElementById('theme-label').innerText = isDark ? 'Dark' : 'Light';
+      renderWeeklyChart();
+    }
+
+    // ==================== NAVIGATION ====================
+    function navigate(viewId) {
+      ['dashboard', 'tasks', 'timer', 'ai'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.add('hidden');
+        const btn = document.getElementById(`nav-${v}`);
+        btn.className = 'nav-btn flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 whitespace-nowrap';
+      });
+      document.getElementById(`view-${viewId}`).classList.remove('hidden');
+      document.getElementById(`nav-${viewId}`).className = 'nav-btn flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 whitespace-nowrap';
+      if (viewId === 'dashboard') renderWeeklyChart();
+    }
+
+    // ==================== TASK MANAGEMENT ====================
+    function saveTasksStorage() {
+      scheduleStateSave();
+      refreshAllUI();
+    }
+
+    function renderTasks() {
+      const container = document.getElementById('task-list-container');
+      const select = document.getElementById('timer-task-select');
+      container.innerHTML = '';
+      select.innerHTML = '<option value="">General Deep Work</option>';
+
+      const filtered = currentFilter === 'all' ? tasks : tasks.filter(t => t.status === currentFilter);
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-300 dark:border-slate-800 rounded-xl">No tasks in this view. Click "+ New Task" to create one.</div>`;
+      }
+
+      filtered.forEach(task => {
+        const isDone = task.status === 'Completed';
+        const priorityColor = {
+          'Urgent': 'text-rose-500 bg-rose-500/10',
+          'High': 'text-amber-500 bg-amber-500/10',
+          'Medium': 'text-indigo-500 bg-indigo-500/10',
+          'Low': 'text-slate-500 bg-slate-500/10'
+        }[task.priority] || 'text-slate-500 bg-slate-500/10';
+
+        container.innerHTML += `
+          <div class="p-4 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleTaskComplete('${task.id}')" class="w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+              <div>
+                <p class="text-sm font-medium ${isDone ? 'line-through text-slate-400' : ''}">${escapeHTML(task.title)}</p>
+                <div class="flex items-center gap-2 mt-1 text-[11px]">
+                  <span class="px-2 py-0.5 rounded font-medium ${priorityColor}">${task.priority}</span>
+                  <span class="text-slate-400">• ${task.status}</span>
+                  <span class="text-slate-400 font-mono">• ${task.est}m</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button onclick="openTaskModal('${task.id}')" class="p-2 text-slate-400 hover:text-indigo-500"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i></button>
+              <button onclick="deleteTask('${task.id}')" class="p-2 text-slate-400 hover:text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>
+        `;
+      });
+
+      tasks.filter(t => t.status !== 'Completed').forEach(t => {
+        select.innerHTML += `<option value="${escapeHTML(t.title)}">${escapeHTML(t.title)} (${t.est}m)</option>`;
+      });
+
+      lucide.createIcons();
+    }
+
+    function filterTasks(status) {
+      currentFilter = status;
+      document.querySelectorAll('.filter-btn').forEach(b => {
+        b.className = 'filter-btn px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700';
+      });
+      document.getElementById(`filter-${status}`).className = 'filter-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-medium';
+      renderTasks();
+    }
+
+    function toggleTaskComplete(id) {
+      const task = tasks.find(t => t.id === id);
+      if (task) {
+        task.status = task.status === 'Completed' ? 'Todo' : 'Completed';
+        saveTasksStorage();
+        showToast(task.status === 'Completed' ? 'Task completed!' : 'Task reopened');
+      }
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      saveTasksStorage();
+      showToast('Task deleted');
+    }
+
+    function openTaskModal(id = null) {
+      const modal = document.getElementById('task-modal');
+      modal.classList.remove('hidden');
+      if (id) {
+        const t = tasks.find(item => item.id === id);
+        document.getElementById('modal-title').innerText = 'Edit Task';
+        document.getElementById('edit-task-id').value = t.id;
+        document.getElementById('task-title-input').value = t.title;
+        document.getElementById('task-priority-input').value = t.priority;
+        document.getElementById('task-status-input').value = t.status;
+        document.getElementById('task-est-input').value = t.est;
+      } else {
+        document.getElementById('modal-title').innerText = 'Create Task';
+        document.getElementById('edit-task-id').value = '';
+        document.getElementById('task-title-input').value = '';
+        document.getElementById('task-priority-input').value = 'Medium';
+        document.getElementById('task-status-input').value = 'Todo';
+        document.getElementById('task-est-input').value = 30;
+      }
+    }
+
+    function closeTaskModal() {
+      document.getElementById('task-modal').classList.add('hidden');
+    }
+
+    function saveTaskForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-task-id').value;
+      const title = document.getElementById('task-title-input').value.trim();
+      const priority = document.getElementById('task-priority-input').value;
+      const status = document.getElementById('task-status-input').value;
+      const est = parseInt(document.getElementById('task-est-input').value, 10) || 30;
+
+      if (id) {
+        const idx = tasks.findIndex(t => t.id === id);
+        if (idx > -1) tasks[idx] = { id, title, priority, status, est };
+        showToast('Task updated');
+      } else {
+        tasks.unshift({ id: Date.now().toString(), title, priority, status, est });
+        showToast('New task created');
+      }
+      closeTaskModal();
+      saveTasksStorage();
+    }
+
+    // ==================== WORK SESSION & POMODORO TIMER ====================
+    function setTimerMode(mode) {
+      if (timerRunning) return showToast('Stop current session before switching mode');
+      timerMode = mode;
+      document.getElementById('mode-stopwatch').className = mode === 'stopwatch' ? 'px-4 py-1.5 rounded-md bg-white dark:bg-slate-900 shadow-sm text-indigo-600 dark:text-indigo-400' : 'px-4 py-1.5 rounded-md text-slate-600 dark:text-slate-400';
+      document.getElementById('mode-pomodoro').className = mode === 'pomodoro' ? 'px-4 py-1.5 rounded-md bg-white dark:bg-slate-900 shadow-sm text-indigo-600 dark:text-indigo-400' : 'px-4 py-1.5 rounded-md text-slate-600 dark:text-slate-400';
+      currentSessionSeconds = 0;
+      pomodoroRemaining = 25 * 60;
+      updateTimerDisplay();
+    }
+
+    function formatHMS(secs) {
+      const h = Math.floor(secs / 3600).toString().padStart(2, '0');
+      const m = Math.floor((secs % 3600) / 60).toString().padStart(2, '0');
+      const s = (secs % 60).toString().padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function updateTimerDisplay() {
+      const display = document.getElementById('timer-display');
+      display.innerText = timerMode === 'stopwatch' ? formatHMS(currentSessionSeconds) : formatHMS(pomodoroRemaining);
+    }
+
+    function startWorkSession() {
+      if (timerRunning && !isOnBreak) return;
+      timerRunning = true;
+      isOnBreak = false;
+      document.getElementById('session-status-badge').innerText = '● Active Focus Session';
+      document.getElementById('session-status-badge').className = 'px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-500';
+
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (!isOnBreak) {
+          currentSessionSeconds++;
+          workSecondsToday++;
+          continuousWorkSeconds++;
+          if (workSecondsToday % 10 === 0) scheduleStateSave();
+
+          // Cognitive Burnout Guard check
+          updateBurnoutStatus();
+
+          if (timerMode === 'pomodoro') {
+            pomodoroRemaining--;
+            if (pomodoroRemaining <= 0) {
+              stopWorkSession();
+              showToast('Pomodoro sprint complete! Take a 5-minute break.');
+            }
+          }
+        } else {
+          breakSecondsToday++;
+          if (breakSecondsToday % 10 === 0) scheduleStateSave();
+        }
+        updateTimerDisplay();
+        updateDashboardStats();
+      }, 1000);
+    }
+
+    function toggleBreakSession() {
+      if (!timerRunning) return showToast('Start a work session first');
+      isOnBreak = !isOnBreak;
+      if (isOnBreak) {
+        continuousWorkSeconds = 0; // Reset burnout counter on break
+        updateBurnoutStatus();
+        document.getElementById('session-status-badge').innerText = '☕ On Recovery Break';
+        document.getElementById('session-status-badge').className = 'px-3 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-500';
+        showToast('Break started — recovery timer active');
+      } else {
+        startWorkSession();
+        showToast('Resumed work session');
+      }
+    }
+
+    function stopWorkSession() {
+      clearInterval(timerInterval);
+      if (currentSessionSeconds >= 10) {
+        const taskName = document.getElementById('timer-task-select').value || 'General Deep Work';
+        const mins = Math.max(1, Math.round(currentSessionSeconds / 60));
+        sessionLogs.unshift({
+          task: taskName,
+          duration: `${mins} min${mins > 1 ? 's' : ''}`,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        renderSessionLogs();
+        showToast(`Logged ${mins} min work session`);
+      }
+      scheduleStateSave(0);
+      timerRunning = false;
+      isOnBreak = false;
+      currentSessionSeconds = 0;
+      pomodoroRemaining = 25 * 60;
+      document.getElementById('session-status-badge').innerText = 'Ready';
+      document.getElementById('session-status-badge').className = 'px-3 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+      updateTimerDisplay();
+    }
+
+    function renderSessionLogs() {
+      const list = document.getElementById('session-logs-list');
+      list.innerHTML = sessionLogs.map(log => `
+        <div class="p-3 rounded-lg bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <span class="font-medium">${escapeHTML(log.task)}</span>
+          <span class="text-slate-400 font-mono">${escapeHTML(log.duration)} • ${escapeHTML(log.time)}</span>
+        </div>
+      `).join('');
+    }
+
+    // ==================== DASHBOARD & CHARTS ====================
+    function updateDashboardStats() {
+      const completed = tasks.filter(t => t.status === 'Completed').length;
+      const total = tasks.length;
+      const rate = total ? Math.round((completed / total) * 100) : 0;
+      const hours = (workSecondsToday / 3600).toFixed(1);
+      const breakMins = Math.round(breakSecondsToday / 60);
+
+      // Productivity Score formula (0 - 100)
+      const goalProgress = Math.min(1, (workSecondsToday / 3600) / dailyGoalHours);
+      const score = Math.min(100, Math.round((goalProgress * 55) + ((rate / 100) * 45)));
+
+      document.getElementById('stat-tasks-completed').innerText = `${completed} / ${total}`;
+      document.getElementById('stat-completion-rate').innerText = `${rate}%`;
+      document.getElementById('stat-work-hours').innerText = `${hours} hrs`;
+      document.getElementById('stat-goal-label').innerText = `Goal: ${dailyGoalHours}h`;
+      document.getElementById('stat-break-mins').innerText = `${breakMins} min`;
+      document.getElementById('stat-productivity-score').innerText = score;
+    }
+
+    function updateDailyGoal(val) {
+      dailyGoalHours = Math.max(1, Math.min(16, parseInt(val, 10) || 6));
+      scheduleStateSave();
+      updateDashboardStats();
+      showToast(`Daily target set to ${dailyGoalHours} hours`);
+    }
+
+    function refreshQuote() {
+      const q = quotes[Math.floor(Math.random() * quotes.length)];
+      document.getElementById('quote-banner').innerText = q;
+    }
+
+    function renderWeeklyChart() {
+      const ctx = document.getElementById('weeklyChart');
+      if (!ctx) return;
+      if (weeklyChartInstance) weeklyChartInstance.destroy();
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#94a3b8' : '#475569';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(15, 23, 42, 0.06)';
+      const todayHrs = parseFloat((workSecondsToday / 3600).toFixed(1));
+
+      weeklyChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Today'],
+          datasets: [{
+            label: 'Focus Hours',
+            data: [4.5, 5.8, 6.2, 5.0, 6.5, 3.2, todayHrs],
+            backgroundColor: '#6366f1',
+            borderRadius: 6,
+            barThickness: 22
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor } },
+            x: { grid: { display: false }, ticks: { color: textColor } }
+          }
+        }
+      });
+    }
+
+    // ==================== AI COPILOT & RECOMMENDATIONS ====================
+    function getNextTaskRecommendation() {
+      const pending = tasks.filter(t => t.status !== 'Completed');
+      if (pending.length === 0) return 'All tasks completed! Consider adding new goals or taking a well-earned break.';
+      const rank = { 'Urgent': 4, 'High': 3, 'Medium': 2, 'Low': 1 };
+      pending.sort((a, b) => (rank[b.priority] || 0) - (rank[a.priority] || 0));
+      const top = pending[0];
+      return `Focus next on **"${top.title}"** (${top.priority} priority, est. ${top.est} mins). Completing high-priority items early boosts your daily score.`;
+    }
+
+    function updateAiRecommendationBox() {
+      document.getElementById('ai-recommendation-box').innerHTML = escapeHTML(getNextTaskRecommendation()).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    }
+
+    function generateDailySummary() {
+      const completed = tasks.filter(t => t.status === 'Completed').length;
+      const hrs = (workSecondsToday / 3600).toFixed(1);
+      const summary = `Daily AI Debrief: You have logged ${hrs} working hours and completed ${completed} of ${tasks.length} tasks. ${getNextTaskRecommendation().replace(/\*\*/g, '')}`;
+      navigate('ai');
+      appendChatMessage('ai', summary);
+    }
+
+    function triggerQuickPrompt(text) {
+      document.getElementById('ai-chat-input').value = text;
+      handleAiChat(new Event('submit'));
+    }
+
+    function handleAiChat(e) {
+      e.preventDefault();
+      const input = document.getElementById('ai-chat-input');
+      const query = input.value.trim();
+      if (!query) return;
+
+      appendChatMessage('user', query);
+      input.value = '';
+
+      const q = query.toLowerCase();
+      let reply = '';
+      if (q.includes('next') || q.includes('work on')) {
+        reply = getNextTaskRecommendation().replace(/\*\*/g, '');
+      } else if (q.includes('summary') || q.includes('day')) {
+        const hrs = (workSecondsToday / 3600).toFixed(1);
+        const done = tasks.filter(t => t.status === 'Completed').length;
+        reply = `Today you've focused for ${hrs} hours with ${done}/${tasks.length} tasks completed. Keep your work-to-break ratio balanced around 50:10 minutes.`;
+      } else if (q.includes('burnout') || q.includes('focus') || q.includes('tip')) {
+        reply = 'Try the 50/10 rule: 50 minutes of uninterrupted deep work with Focus Rain audio enabled, followed by a 10-minute screen-free break.';
+      } else {
+        reply = `Based on your current workload (${tasks.filter(t => t.status !== 'Completed').length} pending tasks), I recommend batching shorter tasks together and tackling "${(tasks.find(t => t.status !== 'Completed') || { title: 'your top goal' }).title}" in a 25-minute Pomodoro sprint.`;
+      }
+
+      setTimeout(() => appendChatMessage('ai', reply), 300);
+    }
+
+    function appendChatMessage(sender, text) {
+      const box = document.getElementById('ai-chat-messages');
+      const div = document.createElement('div');
+      div.className = sender === 'user'
+        ? 'p-3 rounded-lg bg-indigo-600 text-white ml-auto max-w-[80%]'
+        : 'p-3 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 max-w-[85%]';
+      div.innerText = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendWeeklyEmailReport() {
+      showToast(`Weekly AI Report dispatched to ${currentUser.email}`);
+    }
+
+    // ==================== INNOVATION BAR FEATURES ====================
+    // 1. Ambient Focus Rain (Web Audio API)
+    let audioCtx = null;
+    let noiseNode = null;
+    let isPlayingAudio = false;
+
+    function toggleFocusAudio() {
+      const label = document.getElementById('audio-btn-label');
+      if (!isPlayingAudio) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const bufferSize = 2 * audioCtx.sampleRate;
+        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        let lastOut = 0.0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          output[i] = (lastOut + (0.02 * white)) / 1.02;
+          lastOut = output[i];
+          output[i] *= 0.15;
+        }
+        noiseNode = audioCtx.createBufferSource();
+        noiseNode.buffer = noiseBuffer;
+        noiseNode.loop = true;
+        noiseNode.connect(audioCtx.destination);
+        noiseNode.start(0);
+        isPlayingAudio = true;
+        label.innerText = 'Pause Focus Rain';
+      } else {
+        if (noiseNode) noiseNode.stop();
+        if (audioCtx) audioCtx.close();
+        isPlayingAudio = false;
+        label.innerText = 'Play Focus Rain';
+      }
+    }
+
+    // 2. Smart Task Time-Estimator
+    let currentEstimatedMins = 25;
+    function estimateTaskTime(val) {
+      const badge = document.getElementById('estimated-badge');
+      const t = val.toLowerCase();
+      if (!t.trim()) { currentEstimatedMins = 25; badge.innerText = 'Est: 25m'; return; }
+      if (t.includes('bug') || t.includes('fix') || t.includes('api') || t.includes('backend') || t.includes('code')) {
+        currentEstimatedMins = 60; badge.innerText = 'Est: 60m (Deep)';
+      } else if (t.includes('design') || t.includes('ui') || t.includes('report') || t.includes('slides')) {
+        currentEstimatedMins = 45; badge.innerText = 'Est: 45m (Creative)';
+      } else if (t.includes('email') || t.includes('call') || t.includes('meeting') || t.includes('review')) {
+        currentEstimatedMins = 15; badge.innerText = 'Est: 15m (Quick)';
+      } else {
+        currentEstimatedMins = 30; badge.innerText = 'Est: 30m (Standard)';
+      }
+    }
+
+    function addSmartTaskFromBar(e) {
+      e.preventDefault();
+      const input = document.getElementById('smart-task-input');
+      const title = input.value.trim();
+      if (!title) return;
+      tasks.unshift({ id: Date.now().toString(), title, priority: 'High', status: 'Todo', est: currentEstimatedMins });
+      input.value = '';
+      estimateTaskTime('');
+      saveTasksStorage();
+      showToast(`Added "${title}" (${currentEstimatedMins}m)`);
+    }
+
+    // 3. Cognitive Burnout Status
+    function updateBurnoutStatus() {
+      const mins = Math.floor(continuousWorkSeconds / 60);
+      const text = document.getElementById('burnout-status-text');
+      const dot = document.getElementById('burnout-indicator');
+      if (mins >= 90) {
+        text.innerText = 'High Burnout Risk! Take a 10-min screen break now.';
+        dot.className = 'w-3 h-3 rounded-full bg-rose-500 animate-ping';
+      } else if (mins >= 50) {
+        text.innerText = '50+ mins continuous work — Stretch or hydrate soon.';
+        dot.className = 'w-3 h-3 rounded-full bg-amber-500';
+      } else {
+        text.innerText = 'Optimal Focus — Ready for Deep Work';
+        dot.className = 'w-3 h-3 rounded-full bg-emerald-500 animate-pulse';
+      }
+    }
+
+    function refreshAllUI() {
+      renderTasks();
+      renderSessionLogs();
+      updateDashboardStats();
+      updateAiRecommendationBox();
+      renderWeeklyChart();
+    }
+  </script>
+</body>
+</html>

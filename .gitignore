@@ -1,0 +1,5 @@
+node_modules/
+work-iq.sqlite
+work-iq.sqlite-shm
+work-iq.sqlite-wal
+.env
